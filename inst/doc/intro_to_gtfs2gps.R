@@ -5,7 +5,7 @@ knitr::opts_chunk$set(
 )
 
 ## ----eval = FALSE-------------------------------------------------------------
-#  install.packages("gtfs2gps")
+# install.packages("gtfs2gps")
 
 ## -----------------------------------------------------------------------------
 library("gtfs2gps")
