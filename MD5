@@ -1,4 +1,4 @@
-7966213b394f0d7ddaa8087e14a7f1a0 *DESCRIPTION
+da07114b8e2ae7265798009848539c50 *DESCRIPTION
 c2a13c1a67d0e492b6faec2ec4ebeabb *LICENSE
 d4114e9a943a68bb9e4a91010da67f63 *NAMESPACE
 b5fb71c025500f1c72272f522f4878f6 *NEWS.md
@@ -9,7 +9,7 @@ eb22d60f2062a61f1efd656556a8bbca *R/adjust_speed.R
 413d333fdbf31e22b8f2c72982fc11c2 *R/filter_gtfs.R
 f318d8b921f3de88c31437344913cd42 *R/gps_as_sflinestring.R
 eb49c359ef437e683dd3ad867d643ac7 *R/gps_as_sfpoints.R
-1b854a6322ba66f8b95bed8e61d00126 *R/gtfs2gps.R
+522c6063c47dbc399feb38f77022a9ae *R/gtfs2gps.R
 acb0b166fa0ee18861d4da3cf0bda55d *R/gtfs_as_sf.R
 7232148d84d6e73d0a8427af94db4060 *R/mod_updates.R
 8f85f7a4028b462389ec5a731dd0da63 *R/read_gtfs.R
@@ -18,14 +18,14 @@ aab0f0a5614cddd6e120853e19ae5e5a *R/test_gtfs_freq.R
 c6439dbbc20a0fe3bf30b90ed1579540 *R/utils.R
 06715790fc2728a9f59be03f0544480e *R/write_gtfs.R
 5626dcc52e1b5b67f9059b617a2d8952 *R/zzz.R
-d54c3c63c84ac5a889a141b99764dc09 *build/vignette.rds
+6eddb37280d2678400a041e1f4d8951c *build/vignette.rds
 72ea3553935f0681128cc7eff201c295 *demo/00Index
 2b650eb98a5c0ede83003274b5609a42 *demo/fortaleza.R
 e88a160475ba3be3b3040209a867d365 *demo/poa.R
 88b80bdf149937940a5279b4482c872e *demo/sp.R
 37a015405b738d0c1fd0d073696d5db4 *inst/doc/intro_to_gtfs2gps.R
 ae30f81235fea2569aeee07f3ee49512 *inst/doc/intro_to_gtfs2gps.Rmd
-dab133e7d48b8471c7975bcb87848714 *inst/doc/intro_to_gtfs2gps.html
+950194cff6447803d0fffffe90fe7b03 *inst/doc/intro_to_gtfs2gps.html
 144411d12340cd6f9d54b896531ac091 *inst/extdata/berlin.zip
 422af363add7695bc74a054b240fbb4a *inst/extdata/fortaleza-srtm.tif
 ed5adabf8d5cd5b30c09e0cd14d2a2fd *inst/extdata/fortaleza.zip
