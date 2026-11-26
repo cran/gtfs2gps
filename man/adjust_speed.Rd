@@ -2,7 +2,7 @@
 % Please edit documentation in R/adjust_speed.R
 \name{adjust_speed}
 \alias{adjust_speed}
-\title{Adjust the speeds of a gps-like table created with \code{\link{gtfs2gps}}}
+\title{Adjust the speeds of a gps-like table created with \code{\link{gtfs2gps}} (deprecated)}
 \usage{
 adjust_speed(
   gps_data,
@@ -16,8 +16,10 @@ adjust_speed(
 \item{gps_data}{A GPS-like data.table created with \code{\link{gtfs2gps}}.}
 
 \item{min_speed}{Minimum speed to be considered as valid. It can
-be a numeric (in km/h) or a units value able to be converted to km/h. Values 
-below minimum speed will be adjusted. Defaults to 2 km/h.}
+be a numeric (in km/h) or a units value able to be converted to km/h. Values
+below minimum speed will be adjusted. Defaults to 2 km/h; must be a single
+number, not negative. Outside stops, speeds that round to 0 km/h at 3 decimals are also
+adjusted, as they would take too long to cover any distance.}
 
 \item{max_speed}{Maximum speed to be considered as valid. It can
 be a numeric (in km/h) or a units value able to be converted to km/h. Values
@@ -26,25 +28,46 @@ above maximum speed will be adjusted. Defaults to 80 km/h.}
 \item{new_speed}{Speed to replace missing values as well as values
 outside min_speed and max_speed range. It can
 be a numeric (in km/h) or a units value able to be converted to km/h.
-By default, `new_speed = NULL` and the
-function considers the average speed of the entire gps data.}
+By default, `new_speed = NULL` and the function uses the distance-weighted
+mean of the valid speeds of points that are not at stops. It is rounded to 3
+decimals in km/h, as the output speeds are.}
 
-\item{clone}{Use a copy of the gps_data? Defaults to TRUE.}
+\item{clone}{Use a copy of the gps_data? Defaults to TRUE. With `FALSE`,
+`gps_data` is updated in place.}
 }
 \value{
-A GPS-like data with adjusted `speed` values. The columns
-`timestamp` and `cumtime` are also updated accordingly.
+A GPS-like data with adjusted \code{speed} values and the same
+columns as \code{gps_data}. The columns \code{timestamp} and \code{cumtime}
+are also updated accordingly. An error is raised if no speed is within range
+and \code{new_speed} is not given.
 }
 \description{
-Some GTFS.zip data sets might have quality issues, for example 
+This function is deprecated and will be removed in a future
+version; it warns once per session. It edits the GPS-like output of
+\code{gtfs2gps()}. We strongly recommend using our sister package gtfstools
+to fix and edit GTFS data before processing them with gtfs2gps, for example
+with \code{gtfstools::set_max_speed()} and \code{gtfstools::set_min_speed()}.
+Unlike this function,
+they work on the GTFS before conversion, and do not replace missing speeds in
+the GPS output.
+
+Some GTFS.zip data sets might have quality issues, for example
 by assuming that a trip speed is unreasonably high (e.g. an urban bus running
-over 100 Km/h), or in other cases the `timestamp` information might be
+over 100 km/h), or in other cases the `timestamp` information might be
 missing for some route segments. This can lead a gps-like table to have `NA`
-or unrealistic `speed` and `timestamp` values. This function allows the
-user to adjust the speed of trips and updates `timestamp` values 
+or unrealistic `speed` and `timestamp` values.
+
+This function allows the
+user to adjust the speed of trips and updates `timestamp` values
 accordingly. The user can adjust the problematic speeds by either setting a
-custom constant value, or by considering the average of all valid trips speed
-(Default). The columns `timestamp` and `cumtime` are updated accordingly.
+custom constant value, or by considering the distance-weighted mean of the valid
+speeds (Default). The columns `timestamp` and `cumtime` are updated accordingly.
+
+Each trip keeps the timestamp of its first timed point, and dwell times at
+stops are kept, so stop timestamps don't change when every speed is within
+range; segments whose speeds are replaced are re-timed. Trips without any
+timestamp keep \code{NA} timestamps. Timestamps wrap at 24:00:00.
+\code{gps_data} must be ordered as \code{\link{gtfs2gps}} returns it.
 }
 \examples{
 poa <- read_gtfs(system.file("extdata/poa.zip", package="gtfs2gps")) |>

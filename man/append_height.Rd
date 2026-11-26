@@ -9,25 +9,27 @@ append_height(gps, heightfile)
 \arguments{
 \item{gps}{A GPS data created from gtfs2gps().}
 
-\item{heightfile}{The pathname of a tif file with height data.}
+\item{heightfile}{The pathname of a tif file with height data. The raster
+must be in geographic coordinates (WGS84 longitude and latitude), as the
+GPS points are used as they are.}
 }
 \value{
-The GPS data with a new column named height.
+The GPS data with a new column named height, a plain number in the
+units of the raster (metres for SRTM data).
 }
 \description{
 Add a column named height to GPS data using a tif data as reference.
 }
 \examples{
-\dontrun{
-# this example takes more than 10s to run
-
+\donttest{
 fortaleza <- system.file("extdata/fortaleza.zip", package = "gtfs2gps")
 srtmfile <- system.file("extdata/fortaleza-srtm.tif", package = "gtfs2gps")
 
 gtfs <- read_gtfs(fortaleza) |>
   gtfstools::filter_by_shape_id("shape836-I") |>
-  filter_single_trip() 
+  filter_single_trip()
 
-fortaleza_gps <- gtfs2gps(gtfs, spatial_resolution = 500) |> append_height(srtmfile)
+fortaleza_gps <- gtfs2gps(gtfs, spatial_resolution = 500, quiet = TRUE) |>
+  append_height(srtmfile)
 }
 }

@@ -2,24 +2,38 @@
 % Please edit documentation in R/gtfs_as_sf.R
 \name{gtfs_shapes_as_sf}
 \alias{gtfs_shapes_as_sf}
-\title{Convert GTFS shapes to simple feature object}
+\title{Convert GTFS shapes to simple feature object (deprecated)}
 \usage{
 gtfs_shapes_as_sf(gtfs, crs = 4326)
 }
 \arguments{
-\item{gtfs}{A GTFS data.}
+\item{gtfs}{A GTFS data. \code{shape_id} must be character and
+\code{shape_pt_sequence} integer, as produced by \code{\link{read_gtfs}}.}
 
-\item{crs}{The coordinate reference system represented as an EPSG code.
-The default value is 4326 (latlong WGS84)}
+\item{crs}{The coordinate reference system of the output: an EPSG code, a
+string accepted by \code{\link[sf]{st_crs}}, or a \code{crs} object. Shapes
+are read as WGS84 (EPSG:4326) and transformed to \code{crs}. The default
+value is 4326 (no transformation). Other inputs (e.g. \code{NA}) raise an
+error, and an empty or unknown CRS raises an error of class
+\code{gtfs2gps_crs_error}.}
 }
 \value{
-A simple feature (sf) object.
+A simple feature (sf) object with columns \code{shape_id},
+\code{geometry} and \code{length} (km). The length is computed from the
+WGS84 points of each shape, whatever \code{crs} is.
 }
 \description{
-Convert a GTFS shapes data loaded using gtfs2gps::read_gtf()
-into a line simple feature (sf).
+This function is deprecated and will be removed in a future
+version. Use \code{gtfstools::get_shapes_geometry()} and, for the length of
+each shape, \code{gtfstools::get_shape_length()} instead.
+
+Convert the shapes of a GTFS data loaded using
+\code{\link{read_gtfs}} into a LINESTRING simple feature (sf) object, using
+\code{\link[gtfstools]{get_shapes_geometry}}, and add the length of each
+shape in kilometres, using \code{\link[gtfstools]{get_shape_length}}. The
+input data is not modified.
 }
 \examples{
-poa <- read_gtfs(system.file("extdata/saopaulo.zip", package = "gtfs2gps"))
-poa_sf <- gtfs_shapes_as_sf(poa)
+sp <- read_gtfs(system.file("extdata/saopaulo.zip", package = "gtfs2gps"))
+sp_sf <- suppressWarnings(gtfs_shapes_as_sf(sp))
 }

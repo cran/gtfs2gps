@@ -1,7 +1,14 @@
 
-#' @title Remove invalid objects from GTFS data
-#' 
-#' @description Remove all objects from GTFS data that are not used in all relations
+#' @title Remove invalid objects from GTFS data (deprecated)
+#'
+#' @description This function is deprecated and will be removed in a future
+#' version. Use \code{gtfstools::remove_duplicates()} and
+#' \code{gtfstools::remove_unused_ids()} instead. Unlike this function, they
+#' keep trips whose \code{shape_id} or \code{route_id} is not in the feed;
+#' \code{gtfs2gps()} skips trips without a shape and returns an \code{NA}
+#' \code{route_type} for trips without a route.
+#'
+#' Remove all objects from GTFS data that are not used in all relations
 #' that they are required to be. That is,
 #' agency-routes relation (agency_id), routes-trips relation (route_id), 
 #' trips-shapes relation (shape_id), trips-frequencies relation (trip_id),
@@ -11,7 +18,7 @@
 #' if one agency_id belongs to routes but not to agency will be removed. This might
 #' cause one cascade removal of objects in other relations that originally
 #' did not have any inconsistency.
-#' @param gtfs_data A list of data.tables read using gtfs2gps::reag_gtfs().
+#' @param gtfs_data A list of data.tables read using gtfs2gps::read_gtfs().
 #' @param only_essential Remove only the essential files? The essential files are all but 
 #' agency, calendar, and routes. Default is TRUE, which means that agency-routes,
 #' routes-trips, and trips-calendar relations
@@ -22,9 +29,13 @@
 #' @examples
 #' poa <- read_gtfs(system.file("extdata/poa.zip", package = "gtfs2gps"))
 #' object.size(poa)
-#' subset <- remove_invalid(poa)
+#' subset <- suppressWarnings(remove_invalid(poa))
 #' object.size(subset)
 remove_invalid <- function(gtfs_data, only_essential = TRUE, prompt_invalid = FALSE){
+  cli::cli_warn(c("{.fn remove_invalid} is deprecated and will be removed in a future version.",
+                  "i" = "Use {.fn gtfstools::remove_duplicates} and {.fn gtfstools::remove_unused_ids} instead."),
+                class = "deprecated_remove_invalid")
+
   newsize <- object.size(gtfs_data)
   size <- newsize + 1
   
@@ -41,7 +52,8 @@ remove_invalid <- function(gtfs_data, only_essential = TRUE, prompt_invalid = FA
     size <- newsize
     
     # agency-routes relation (agency_id)
-    if(!only_essential && !is.null(gtfs_data$agency) && !is.null(gtfs_data$routes)){
+    if(!only_essential && !is.null(gtfs_data$agency) && !is.null(gtfs_data$routes) &&
+       (nrow(gtfs_data$agency) > 1 || !all(gtfs_data$routes$agency_id %in% c(NA, "")))){ # agency_id is optional in single-agency feeds
       agency_ids <- intersect(gtfs_data$agency$agency_id, gtfs_data$routes$agency_id)
       removed$agency_ids <- c(removed$agency_ids, setdiff(gtfs_data$agency$agency_id, gtfs_data$routes$agency_id))
 
@@ -66,12 +78,8 @@ remove_invalid <- function(gtfs_data, only_essential = TRUE, prompt_invalid = FA
     gtfs_data$shapes <- subset(gtfs_data$shapes, shape_id %in% shape_ids)
     
     # trips-frequencies relation (trip_id)
-    if(test_gtfs_freq(gtfs_data) == 'frequency'){
-      trip_ids <- intersect(gtfs_data$trips$trip_id, gtfs_data$frequencies$trip_id)
-      removed$trip_ids <- c(removed$trip_ids, setdiff(gtfs_data$trips$trip_id, gtfs_data$frequencies$trip_id))
-
-      gtfs_data$trips       <- subset(gtfs_data$trips,       trip_id %chin% trip_ids)
-      gtfs_data$frequencies <- subset(gtfs_data$frequencies, trip_id %chin% trip_ids)
+    if(!is.null(gtfs_data$frequencies)){
+      gtfs_data$frequencies <- subset(gtfs_data$frequencies, trip_id %chin% gtfs_data$trips$trip_id)
     }
     
     # trips-stop_times relation (trip_id)
@@ -90,8 +98,8 @@ remove_invalid <- function(gtfs_data, only_essential = TRUE, prompt_invalid = FA
   
     # trips-calendar relation (service_id)
     if(!only_essential & !is.null(gtfs_data$calendar)){
-      service_ids <- intersect(gtfs_data$trips$service_id, gtfs_data$calendar$service_id)
-      removed$service_ids <- c(removed$service_ids, setdiff(gtfs_data$trips$service_id, gtfs_data$calendar$service_id))
+      service_ids <- intersect(gtfs_data$trips$service_id, c(gtfs_data$calendar$service_id, gtfs_data$calendar_dates$service_id))
+      removed$service_ids <- c(removed$service_ids, setdiff(gtfs_data$trips$service_id, c(gtfs_data$calendar$service_id, gtfs_data$calendar_dates$service_id)))
 
       gtfs_data$trips    <- subset(gtfs_data$trips,    service_id %chin% service_ids)
       gtfs_data$calendar <- subset(gtfs_data$calendar, service_id %chin% service_ids)
@@ -99,8 +107,8 @@ remove_invalid <- function(gtfs_data, only_essential = TRUE, prompt_invalid = FA
 
     # trips-calendar_dates relation (service_id)
     if(!only_essential & !is.null(gtfs_data$calendar_dates)){
-      service_ids <- intersect(gtfs_data$trips$service_id, gtfs_data$calendar_dates$service_id)
-      removed$service_ids <- c(removed$service_ids, setdiff(gtfs_data$trips$service_id, gtfs_data$calendar_dates$service_id))
+      service_ids <- intersect(gtfs_data$trips$service_id, c(gtfs_data$calendar$service_id, gtfs_data$calendar_dates$service_id))
+      removed$service_ids <- c(removed$service_ids, setdiff(gtfs_data$trips$service_id, c(gtfs_data$calendar$service_id, gtfs_data$calendar_dates$service_id)))
       
       gtfs_data$trips          <- subset(gtfs_data$trips,          service_id %chin% service_ids)
       gtfs_data$calendar_dates <- subset(gtfs_data$calendar_dates, service_id %chin% service_ids)
@@ -114,78 +122,71 @@ remove_invalid <- function(gtfs_data, only_essential = TRUE, prompt_invalid = FA
       len <- length(removed[[element]])
       
       if(len > 0)
-        message(paste(len, element, "removed:", paste0(removed[[element]], collapse = ", ")))
+        cli::cli_inform("{len} {element} removed: {.val {cli::cli_vec(removed[[element]], list('vec-trunc' = Inf))}}")
     }
   }
   
   return(gtfs_data)
 }
 
-#' @title Filter GTFS data using valid stop times
-#' 
-#' @description Filter a GTFS data read using gtfs2gps::read_gtfs(). It removes stop_times
-#' with NA values in arrival_time, departure_time, and arrival_time_hms. It also filters
-#' stops and routes accordingly.
-#' @param gtfs_data A list of data.tables read using gtfs2gps::reag_gtfs().
-#' @return A filtered GTFS data. 
+#' @title Filter GTFS data using valid stop times (deprecated)
+#'
+#' @description This function is deprecated and will be removed in a future
+#' version. \code{gtfs2gps()} does not need it.
+#'
+#' Filter a GTFS data read using gtfs2gps::read_gtfs(). It removes
+#' stop_times whose arrival_time or departure_time is missing or is not a
+#' well-formed "H:MM:SS" time string (hours may exceed 24). It also filters stops and routes accordingly.
+#' The input data is not modified.
+#' @param gtfs_data A list of data.tables read using gtfs2gps::read_gtfs().
+#' @return A filtered GTFS data.
 #' @export
 #' @examples
 #' poa <- read_gtfs(system.file("extdata/poa.zip", package = "gtfs2gps"))
-#' 
-#' subset <- filter_valid_stop_times(poa)
+#'
+#' subset <- suppressWarnings(filter_valid_stop_times(poa))
 filter_valid_stop_times <- function(gtfs_data){
+  cli::cli_warn("{.fn filter_valid_stop_times} is deprecated and will be removed in a future version.",
+                class = "deprecated_filter_valid_stop_times")
+
   gtfs_data <- data.table::copy(gtfs_data)
 
-  gtfs_data$stop_times[, departure_time := string_to_seconds(departure_time)]
-  gtfs_data$stop_times[, arrival_time := string_to_seconds(arrival_time)]
-
-  gtfs_data$stop_times <- subset(gtfs_data$stop_times, !is.na(arrival_time) & !is.na(departure_time))
+  # keep only well-formed "H:MM:SS" times, ignoring surrounding whitespace (NA,
+  # "" and malformed strings are dropped; grepl() returns FALSE for NA)
+  gtfs_data$stop_times <- gtfs_data$stop_times[grepl(valid_gtfs_time, trimws(arrival_time)) &
+                                                 grepl(valid_gtfs_time, trimws(departure_time))]
 
   stop_ids <- unique(gtfs_data$stop_times$stop_id)
   gtfs_data$stops <- subset(gtfs_data$stops, stop_id %in% stop_ids)
-  
+
   if(!is.null(gtfs_data$routes)){
     route_ids <- unique(gtfs_data$trips$route_id)
     gtfs_data$routes <- subset(gtfs_data$routes, route_id %in% route_ids)
   }
 
-  gtfs_data$stop_times[, departure_time := seconds_to_string(departure_time)]
-  gtfs_data$stop_times[, arrival_time := seconds_to_string(arrival_time)]
-  
   return(gtfs_data)
 }
 
 #' @title Filter GTFS trips in order to have one trip per shape_id
 #' 
-#' @description Filter a GTFS data by keeping only one trip per shape_id.
-#' It also removes the unnecessary routes and stop_times accordingly.
-#' @param gtfs_data A list of data.tables read using gtfs2gps::reag_gtfs().
-#' @return A filtered GTFS data. 
+#' @description Filter a GTFS data by keeping only the first trip of each
+#' shape_id, using \code{gtfstools::filter_by_trip_id()}. Trips without a
+#' shape_id are dropped. The other tables (stop_times, frequencies, shapes,
+#' routes, stops, calendar, etc.) keep only the rows used by the remaining
+#' trips. The input data is not modified.
+#' @param gtfs_data A list of data.tables read using gtfs2gps::read_gtfs().
+#' @return A filtered GTFS data.
 #' @export
 #' @examples
 #' poa <- read_gtfs(system.file("extdata/poa.zip", package = "gtfs2gps"))
-#' 
+#'
 #' subset <- filter_single_trip(poa)
 filter_single_trip <- function(gtfs_data){
-  gtfs_data$trips <- gtfs_data$trips[!duplicated(gtfs_data$trips$shape_id), ]
+  # one trip per shape; trips without a shape can't be converted
+  trips <- gtfs_data$trips
+  trip_ids <- trips$trip_id[!is.na(trips$shape_id) & !duplicated(trips$shape_id) & !is.na(trips$trip_id)]
 
-
-  # unique trips
-  trip_ids <- unique(gtfs_data$trips$trip_id)
-
-  # filter stop_times
-  gtfs_data$stop_times <- subset(gtfs_data$stop_times, trip_id %chin% trip_ids)
-  
-  # filter frequencies
-  if(!is.null(gtfs_data$frequencies)){
-    gtfs_data$frequencies <- subset(gtfs_data$frequencies, trip_id %chin% trip_ids)
-  }
-  
-  # filter routes
-  if(!is.null(gtfs_data$routes)){
-    route_ids <- unique(gtfs_data$trips$route_id)
-    gtfs_data$routes <- subset(gtfs_data$routes, route_id %in% route_ids)
-  }
+  gtfs_data <- gtfstools::filter_by_trip_id(gtfs_data, trip_ids)
 
   return(gtfs_data)
 }
